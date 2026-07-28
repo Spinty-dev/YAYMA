@@ -112,7 +112,12 @@ class AudioFocusManager {
           await PlaybackController.pause();
         }
       } else {
-        await session.setActive(false);
+        // Do not deactivate session if we were paused/ducked by an ongoing interruption.
+        // Deactivating the session causes Android to drop the listener from focus stack,
+        // preventing it from sending the interruption end event to restore volume or resume playback.
+        if (_wasPlayingBeforeInterruption == null && !_isDucked) {
+          await session.setActive(false);
+        }
       }
     } on Object catch (e, st) {
       debugPrint('Failed to sync audio session active state: $e\n$st');
