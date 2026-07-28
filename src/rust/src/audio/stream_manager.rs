@@ -40,6 +40,10 @@ impl StreamManager {
         }
     }
 
+    pub fn track_cache(&self) -> Arc<TrackCache> {
+        self.track_cache.clone()
+    }
+
     pub fn prewarm(&self, track: Track) {
         let id = track.id.clone();
         {

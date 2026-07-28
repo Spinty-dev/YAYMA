@@ -162,7 +162,7 @@ impl QueueManager {
         signals: AudioSignals,
         track_progress: Arc<TrackProgress>,
     ) -> Self {
-        let url_prefetcher = UrlPrefetcher::new(api.clone(), url_cache.clone());
+        let url_prefetcher = UrlPrefetcher::new(api.clone(), url_cache.clone(), stream_manager.track_cache());
 
         Self {
             api,

@@ -8,6 +8,8 @@ use std::time::Duration;
 use tokio::{sync::mpsc, task::JoinHandle};
 use tracing::{error, warn};
 
+use crate::storage::cache::TrackCache;
+
 const URL_PREFETCH_BATCH_SIZE: usize = 3;
 
 #[derive(Debug, Clone)]
@@ -25,7 +27,7 @@ pub struct UrlPrefetcher {
 }
 
 impl UrlPrefetcher {
-    pub fn new(api: Arc<ApiService>, url_cache: UrlCache) -> Self {
+    pub fn new(api: Arc<ApiService>, url_cache: UrlCache, track_cache: Arc<TrackCache>) -> Self {
         let (tx, mut rx) = mpsc::unbounded_channel::<PrefetchMessage>();
 
         tokio::spawn(async move {
@@ -38,7 +40,7 @@ impl UrlPrefetcher {
                     let mut batch = Vec::new();
                     while batch.len() < URL_PREFETCH_BATCH_SIZE {
                         if let Some(id) = pending_ids.pop_front() {
-                            if url_cache.get(&id).is_none() {
+                            if url_cache.get(&id).is_none() && track_cache.get_track_file(&id).await.is_none() {
                                 batch.push(id);
                             }
                         } else {
