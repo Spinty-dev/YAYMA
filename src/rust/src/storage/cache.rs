@@ -375,4 +375,50 @@ impl TrackCache {
         }
         Ok(())
     }
+
+    pub async fn enforce_lru_limit(&self, max_bytes: u64) -> Result<(), std::io::Error> {
+        if !self.cache_dir.exists() {
+            return Ok(());
+        }
+
+        struct FileEntry {
+            path: PathBuf,
+            modified: std::time::SystemTime,
+            size: u64,
+        }
+
+        let mut files = Vec::new();
+        let mut total_size: u64 = 0;
+
+        if let Ok(mut entries) = fs::read_dir(&self.cache_dir).await {
+            while let Ok(Some(entry)) = entries.next_entry().await {
+                if let Ok(metadata) = entry.metadata().await
+                    && metadata.is_file()
+                {
+                    let size = metadata.len();
+                    let modified = metadata.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+                    total_size += size;
+                    files.push(FileEntry {
+                        path: entry.path(),
+                        modified,
+                        size,
+                    });
+                }
+            }
+        }
+
+        if total_size > max_bytes {
+            files.sort_by_key(|f| f.modified);
+            for file in files {
+                if total_size <= max_bytes {
+                    break;
+                }
+                if fs::remove_file(&file.path).await.is_ok() {
+                    total_size = total_size.saturating_sub(file.size);
+                }
+            }
+        }
+
+        Ok(())
+    }
 }
