@@ -64,7 +64,8 @@ class BlurredCoverBackground extends SignalWidget {
                           ),
                         ],
                       ),
-                    )
+                    ),
+                  )
                 : Container(key: const ValueKey('none'), color: Colors.black),
           );
         },
