@@ -28,25 +28,43 @@ class BlurredCoverBackground extends SignalWidget {
                     child: FittedBox(
                       fit: BoxFit.cover,
                       clipBehavior: Clip.hardEdge,
-                      child: ImageFiltered(
-                        imageFilter: ui.ImageFilter.blur(
-                          sigmaX: 5,
-                          sigmaY: 5,
-                          tileMode: ui.TileMode.mirror,
-                        ),
-                        child: RustCachedImage(
-                          imageUrl: coverUrl,
-                          width: 60,
-                          height: 60,
-                          cacheWidth: 60,
-                          cacheHeight: 60,
-                          color: Colors.black.withValues(alpha: 0.3),
-                          colorBlendMode: BlendMode.darken,
-                          errorWidget: Container(color: Colors.black),
-                        ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ImageFiltered(
+                            imageFilter: ui.ImageFilter.blur(
+                              sigmaX: 8,
+                              sigmaY: 8,
+                              tileMode: ui.TileMode.mirror,
+                            ),
+                            child: RustCachedImage(
+                              imageUrl: coverUrl,
+                              width: 60,
+                              height: 60,
+                              cacheWidth: 60,
+                              cacheHeight: 60,
+                              color: Colors.black.withValues(alpha: 0.35),
+                              colorBlendMode: BlendMode.darken,
+                              errorWidget: Container(color: Colors.black),
+                            ),
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                radius: 1.2,
+                                colors: [
+                                  Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.18),
+                                  Colors.black.withValues(alpha: 0.65),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  )
+                    )
                 : Container(key: const ValueKey('none'), color: Colors.black),
           );
         },
