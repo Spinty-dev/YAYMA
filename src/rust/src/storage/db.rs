@@ -30,7 +30,7 @@ impl AppDatabase {
         let db_path = if let Some(path) = base_path {
             std::fs::create_dir_all(&path).ok();
             path.join("yamusic_v2.db")
-        } else if let Some(proj_dirs) = directories::ProjectDirs::from("com", "yamusic", "yamusic")
+        } else if let Some(proj_dirs) = directories::ProjectDirs::from("io.github.darkplayoff", "yayma", "yayma")
         {
             let data_dir = proj_dirs.data_dir();
             std::fs::create_dir_all(data_dir).ok();

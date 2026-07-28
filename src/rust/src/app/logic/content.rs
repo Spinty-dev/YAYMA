@@ -183,6 +183,7 @@ pub async fn download_tracks_batch(
             let ctx = ctx.clone();
             async move {
                 ctx.send_event(AppEvent::TrackDownloadStarted(track_id.clone()));
+                tokio::time::sleep(std::time::Duration::from_millis(150)).await;
                 match download_track(&ctx, track_id.clone(), true).await {
                     Ok(_) => {
                         ctx.send_event(AppEvent::TrackDownloadFinished(track_id));
@@ -194,7 +195,7 @@ pub async fn download_tracks_batch(
             }
         });
 
-        stream.buffer_unordered(5).collect::<Vec<()>>().await;
+        stream.buffer_unordered(2).collect::<Vec<()>>().await;
     });
 
     Ok(())

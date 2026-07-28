@@ -247,27 +247,17 @@ fn apply_volume_normalization(chunk: &mut [f32]) {
         return;
     }
     let mut max_peak = 0.0f32;
-    let mut rms_sum = 0.0f32;
     for &sample in chunk.iter() {
         let abs = sample.abs();
         if abs > max_peak {
             max_peak = abs;
         }
-        rms_sum += sample * sample;
     }
 
     if max_peak > 0.98 {
         let scale = 0.98 / max_peak;
         for s in chunk.iter_mut() {
             *s *= scale;
-        }
-    } else if max_peak > 0.001 {
-        let rms = (rms_sum / chunk.len() as f32).sqrt();
-        if rms < 0.08 {
-            let target_gain = (0.12 / rms).min(0.98 / max_peak);
-            for s in chunk.iter_mut() {
-                *s *= target_gain;
-            }
         }
     }
 }
