@@ -70,6 +70,9 @@ impl SmtcManager {
                 MediaControlEvent::SetPosition(pos) => {
                     let _ = cmd_tx_clone.send(AudioMessage::Seek(pos.0));
                 }
+                MediaControlEvent::Toggle => {
+                    let _ = cmd_tx_clone.send(AudioMessage::PlayPause);
+                }
                 _ => {}
             })
             .map_err(|e| {
