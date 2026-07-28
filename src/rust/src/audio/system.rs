@@ -715,7 +715,7 @@ impl AudioSystem {
             }
             signals.library_changed.send_replace(());
 
-            tracing::info!("Synced {} liked track IDs directly from API", count);
+            tracing::debug!("Synced {} liked track IDs directly from API", count);
         } else {
             tracing::warn!("Failed to fetch liked track IDs");
         }

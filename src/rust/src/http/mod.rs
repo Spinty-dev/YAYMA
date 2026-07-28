@@ -446,14 +446,25 @@ impl ApiService {
         track_id: String,
         format: LyricsFormat,
     ) -> Result<Option<String>> {
-        let opts = GetLyricsOptions::new(track_id, format);
+        let opts = GetLyricsOptions::new(track_id.clone(), format);
         match self.client.get_lyrics(&opts).await {
             Ok(lyrics) => {
                 let url = lyrics.download_url;
                 let text = self.client.inner.get(url).send().await?.text().await?;
                 Ok(Some(text))
             }
-            Err(_) => Ok(None),
+            Err(_) => {
+                if format == LyricsFormat::LRC {
+                    let opts_text = GetLyricsOptions::new(track_id, LyricsFormat::TEXT);
+                    if let Ok(lyrics) = self.client.get_lyrics(&opts_text).await {
+                        let url = lyrics.download_url;
+                        if let Ok(text) = self.client.inner.get(url).send().await?.text().await {
+                            return Ok(Some(text));
+                        }
+                    }
+                }
+                Ok(None)
+            }
         }
     }
 
