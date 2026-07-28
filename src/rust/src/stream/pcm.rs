@@ -242,6 +242,36 @@ pub fn create_streaming_session<R: std::io::Read + std::io::Seek + Send + Sync +
     })
 }
 
+fn apply_volume_normalization(chunk: &mut [f32]) {
+    if chunk.is_empty() {
+        return;
+    }
+    let mut max_peak = 0.0f32;
+    let mut rms_sum = 0.0f32;
+    for &sample in chunk.iter() {
+        let abs = sample.abs();
+        if abs > max_peak {
+            max_peak = abs;
+        }
+        rms_sum += sample * sample;
+    }
+
+    if max_peak > 0.98 {
+        let scale = 0.98 / max_peak;
+        for s in chunk.iter_mut() {
+            *s *= scale;
+        }
+    } else if max_peak > 0.001 {
+        let rms = (rms_sum / chunk.len() as f32).sqrt();
+        if rms < 0.08 {
+            let target_gain = (0.12 / rms).min(0.98 / max_peak);
+            for s in chunk.iter_mut() {
+                *s *= target_gain;
+            }
+        }
+    }
+}
+
 fn run_decode_loop<R: std::io::Read + std::io::Seek + Send + Sync + 'static>(
     mut decoder: Decoder<R>,
     sample_tx: CbSender<SampleMessage>,
@@ -252,6 +282,7 @@ fn run_decode_loop<R: std::io::Read + std::io::Seek + Send + Sync + 'static>(
     progress_generation: u64,
 ) {
     let mut active_generation = generation.load(Ordering::Acquire);
+    let mut is_first_chunk = true;
 
     let get_buffer = || match recycle_rx.try_recv() {
         Ok(mut v) => {
@@ -272,6 +303,7 @@ fn run_decode_loop<R: std::io::Read + std::io::Seek + Send + Sync + 'static>(
                     generation: new_gen,
                 }) => {
                     let _ = decoder.try_seek(position);
+                    is_first_chunk = true;
                     if progress_generation == progress.get_generation() {
                         progress.set_current_position(position);
                     }
@@ -321,6 +353,17 @@ fn run_decode_loop<R: std::io::Read + std::io::Seek + Send + Sync + 'static>(
                 Some(sample) => chunk.push(sample),
                 None => break,
             }
+        }
+
+        if !chunk.is_empty() {
+            if is_first_chunk {
+                let fade_len = 2048.min(chunk.len());
+                for i in 0..fade_len {
+                    chunk[i] *= i as f32 / fade_len as f32;
+                }
+                is_first_chunk = false;
+            }
+            apply_volume_normalization(&mut chunk);
         }
 
         if chunk.is_empty() {
