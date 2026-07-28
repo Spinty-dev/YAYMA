@@ -292,11 +292,11 @@ class _LyricRow extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: AnimatedScale(
-            duration: const Duration(milliseconds: 600),
+            duration: const Duration(milliseconds: 350),
             curve: Curves.easeOutCubic,
-            scale: scale,
+            scale: isActive ? (Platform.isAndroid ? 1.06 : 1.04) : scale,
             child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 600),
+              duration: const Duration(milliseconds: 350),
               opacity: opacity,
               child: ImageFiltered(
                 imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
